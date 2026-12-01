@@ -1,7 +1,7 @@
 import { AnimatePresence } from 'motion/react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import GenreChips from '../components/GenreChips'
-import MovieCard from '../components/MovieCard'
+import MovieCard, { type ExitDirection } from '../components/MovieCard'
 import PremiumGate from '../components/PremiumGate'
 import ServicePicker from '../components/ServicePicker'
 import { Button, ErrorText, Spinner } from '../components/ui'
@@ -13,6 +13,7 @@ import type { MovieInfo } from '../lib/types'
 export default function Solo() {
   const { profile, isPremium, refresh } = useProfile()
   const [queue, setQueue] = useState<MovieInfo[]>([])
+  const [exitDir, setExitDir] = useState<ExitDirection>(1)
   const [genres, setGenres] = useState<number[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -95,6 +96,7 @@ export default function Solo() {
 
   async function vote(liked: boolean) {
     if (!current) return
+    setExitDir(liked ? 1 : -1)
     setQueue((q) => q.slice(1))
     if (liked) {
       setAdded((n) => n + 1)
@@ -104,6 +106,7 @@ export default function Solo() {
 
   async function seen() {
     if (!current) return
+    setExitDir(0)
     setQueue((q) => q.slice(1))
     await saveMovie('seen', current).catch((e: Error) => setError(e.message))
   }
@@ -124,7 +127,7 @@ export default function Solo() {
 
       <div className="relative min-h-[55dvh] flex-1">
         {current ? (
-          <AnimatePresence>
+          <AnimatePresence custom={exitDir}>
             <MovieCard key={current.tmdb_id} movie={current} onVote={vote} />
           </AnimatePresence>
         ) : loading ? (

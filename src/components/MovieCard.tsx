@@ -6,6 +6,18 @@ import ProviderBadges from './ProviderBadges'
 
 const SWIPE_DISTANCE = 110
 
+/** Riktning kortet flyger ut åt: 1 = höger (ja), -1 = vänster (nej), 0 = tonas bort. */
+export type ExitDirection = 1 | -1 | 0
+
+const exitVariants = {
+  exit: (dir: ExitDirection) => ({
+    x: dir * 400,
+    scale: dir === 0 ? 0.9 : 1,
+    opacity: 0,
+    transition: { duration: 0.25 },
+  }),
+}
+
 type Props = {
   movie: MovieInfo
   onVote: (liked: boolean) => void
@@ -34,7 +46,8 @@ export default function MovieCard({ movie, onVote }: Props) {
       onDragEnd={onDragEnd}
       initial={{ scale: 0.95, opacity: 0 }}
       animate={{ scale: 1, opacity: 1 }}
-      exit={{ x: x.get() >= 0 ? 400 : -400, opacity: 0, transition: { duration: 0.25 } }}
+      variants={exitVariants}
+      exit="exit"
     >
       {poster ? (
         <img src={poster} alt="" draggable={false} className="h-full w-full object-cover" />
