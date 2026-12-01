@@ -2,7 +2,7 @@ import { AnimatePresence } from 'motion/react'
 import { useEffect, useMemo, useState } from 'react'
 import { castVote, fetchMovies, fetchVotes, finishRoom } from '../lib/api'
 import type { Participant, Room, RoomMovie } from '../lib/types'
-import MovieCard from './MovieCard'
+import MovieCard, { type ExitDirection } from './MovieCard'
 import { Button, ErrorText, Spinner } from './ui'
 
 type Props = { room: Room; participants: Participant[]; me: Participant }
@@ -21,12 +21,14 @@ export default function Voting({ room, participants, me }: Props) {
       .catch((e: Error) => setError(e.message))
   }, [room.id, room.round, me.id])
 
+  const [exitDir, setExitDir] = useState<ExitDirection>(1)
   const remaining = useMemo(() => (movies ?? []).filter((m) => !voted.has(m.tmdb_id)), [movies, voted])
   const current = remaining.at(0)
   const finishedCount = participants.filter((p) => p.finished_voting_at).length
 
   async function vote(liked: boolean) {
     if (!current) return
+    setExitDir(liked ? 1 : -1)
     const id = current.tmdb_id
     setVoted((prev) => new Set(prev).add(id))
     try {
@@ -74,7 +76,7 @@ export default function Voting({ room, participants, me }: Props) {
       </div>
 
       <div className="relative min-h-[60dvh] flex-1">
-        <AnimatePresence>
+        <AnimatePresence custom={exitDir}>
           <MovieCard key={current.tmdb_id} movie={current} onVote={vote} />
         </AnimatePresence>
       </div>
