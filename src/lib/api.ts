@@ -53,16 +53,23 @@ export const finishRoom = (roomId: string) => rpc<void>('finish_room', { p_room:
 export const startRoom = (roomId: string) => invoke<{ ok: true; count: number }>('start-room', { roomId })
 
 type Lists = { providers: Provider[]; genres: Genre[] }
-let listCache: Promise<Lists> | null = null
+const listCache = new Map<string, Promise<Lists>>()
 
-/** Streamingtjänster och genrer för lobbyn. Hämtas en gång per sidladdning. */
-export function fetchLists(): Promise<Lists> {
-  listCache ??= invoke<Lists>('providers').catch((e) => {
-    listCache = null
-    throw e
-  })
-  return listCache
+/** Streamingtjänster i landet och genrer. Hämtas en gång per land och sidladdning. */
+export function fetchLists(region = 'SE'): Promise<Lists> {
+  let lists = listCache.get(region)
+  if (!lists) {
+    lists = invoke<Lists>('providers', { region }).catch((e) => {
+      listCache.delete(region)
+      throw e
+    })
+    listCache.set(region, lists)
+  }
+  return lists
 }
+
+export const setRegion = (roomId: string, region: string) =>
+  rpc<void>('set_region', { p_room: roomId, p_region: region })
 
 export async function fetchRoom(roomId: string): Promise<Room> {
   const { data, error } = await supabase.from('rooms').select('*').eq('id', roomId).single()
@@ -112,6 +119,7 @@ export const fetchProfile = () => rpc<Profile>('my_profile')
 /** TESTLÄGE: byter plan utan betalning. */
 export const setPlan = (plan: Plan) => rpc<Profile>('set_plan', { p_plan: plan })
 export const saveMyProviders = (providers: number[]) => rpc<void>('save_my_providers', { p_providers: providers })
+export const saveMyRegion = (region: string) => rpc<Profile>('save_my_region', { p_region: region })
 
 /** Sparar titel, affisch m.m. så att listorna kan visas utan TMDB-anrop. */
 function snapshot(m: MovieInfo): Omit<MovieInfo, 'tmdb_id'> {
@@ -145,8 +153,12 @@ export async function removeSaved(list: MovieList, tmdbId: number): Promise<void
   if (error) throw new Error(error.message)
 }
 
-export const fetchSoloMovies = (body: { providers?: number[]; genreIds?: number[]; excludeIds?: number[] }) =>
-  invoke<{ movies: MovieInfo[] }>('solo-movies', body).then((r) => r.movies)
+export const fetchSoloMovies = (body: {
+  providers?: number[]
+  genreIds?: number[]
+  excludeIds?: number[]
+  region?: string
+}) => invoke<{ movies: MovieInfo[] }>('solo-movies', body).then((r) => r.movies)
 
 // ---------------------------------------------------------------------------
 // Grupper

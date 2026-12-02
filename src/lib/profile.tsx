@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
-import { fetchProfile, setPlan } from './api'
+import { fetchProfile, saveMyRegion, setPlan } from './api'
+import { browserRegion } from './regions'
 import { isConfigured, supabase } from './supabase'
 import type { Plan, Profile } from './types'
 
@@ -20,7 +21,9 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
 
   const refresh = useCallback(async () => {
     if (!isConfigured) return
-    const p = await fetchProfile()
+    let p = await fetchProfile()
+    // Första gången: gissa land så att rum och Solo Swipe visar rätt utbud direkt.
+    if (!p.region) p = await saveMyRegion(browserRegion()).catch(() => p)
     const { data } = await supabase.auth.getUser()
     setProfile(p)
     setEmail(data.user?.email ?? null)

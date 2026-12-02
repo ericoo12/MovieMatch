@@ -5,7 +5,9 @@ import MovieCard, { type ExitDirection } from '../components/MovieCard'
 import PremiumGate from '../components/PremiumGate'
 import ServicePicker from '../components/ServicePicker'
 import { Button, ErrorText, Spinner } from '../components/ui'
-import { fetchSoloMovies, saveMovie, saveMyProviders } from '../lib/api'
+import RegionSelect from '../components/RegionSelect'
+import { fetchSoloMovies, saveMovie, saveMyProviders, saveMyRegion } from '../lib/api'
+import { DEFAULT_REGION } from '../lib/regions'
 import { useProfile } from '../lib/profile'
 import type { MovieInfo } from '../lib/types'
 
@@ -22,13 +24,14 @@ export default function Solo() {
   const shown = useRef<Set<number>>(new Set())
 
   const hasServices = (profile?.saved_provider_ids.length ?? 0) > 0
+  const region = profile?.region ?? DEFAULT_REGION
 
   const load = useCallback(
     async (reset: boolean) => {
       setLoading(true)
       setError(null)
       try {
-        const movies = await fetchSoloMovies({ genreIds: genres, excludeIds: [...shown.current] })
+        const movies = await fetchSoloMovies({ genreIds: genres, excludeIds: [...shown.current], region })
         movies.forEach((m) => shown.current.add(m.tmdb_id))
         setQueue((q) => (reset ? movies : [...q, ...movies]))
         if (movies.length === 0) setError('Inga fler filmer just nu. Testa andra genrer.')
@@ -38,7 +41,7 @@ export default function Solo() {
         setLoading(false)
       }
     },
-    [genres],
+    [genres, region],
   )
 
   useEffect(() => {
@@ -65,7 +68,16 @@ export default function Solo() {
       <div className="flex flex-col gap-4">
         <h1 className="text-2xl font-bold">Solo Swipe</h1>
         <p className="text-slate-400">Välj dina streamingtjänster först. De sparas till nästa gång.</p>
+        <RegionSelect
+          value={region}
+          onChange={(r) =>
+            saveMyRegion(r)
+              .then(refresh)
+              .catch((e: Error) => setError(e.message))
+          }
+        />
         <ServicePicker
+          region={region}
           selected={services}
           onToggle={(id) =>
             setServices((prev) => {

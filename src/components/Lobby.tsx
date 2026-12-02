@@ -1,9 +1,20 @@
 import { useCallback, useEffect, useState } from 'react'
-import { fetchMyServices, reopenServices, saveMyProviders, setMovieCount, setServices, startRoom } from '../lib/api'
+import {
+  fetchMyServices,
+  reopenServices,
+  saveMyProviders,
+  saveMyRegion,
+  setMovieCount,
+  setRegion,
+  setServices,
+  startRoom,
+} from '../lib/api'
+import { regionName } from '../lib/regions'
 import { useProfile } from '../lib/profile'
 import AdSlot from './AdSlot'
 import type { Participant, Room } from '../lib/types'
 import GenrePicker from './GenrePicker'
+import RegionSelect from './RegionSelect'
 import ServicePicker from './ServicePicker'
 import Toast from './Toast'
 import { Button, ErrorText } from './ui'
@@ -61,6 +72,17 @@ export default function Lobby({ room, participants, me }: Props) {
     setTimeout(() => setToast(null), 2500)
   }
 
+  // Landet gäller hela rummet. Rumsledarens val sparas också på profilen till nästa rum.
+  async function changeRegion(region: string) {
+    setError(null)
+    try {
+      await setRegion(room.id, region)
+      await saveMyRegion(region).catch(() => undefined)
+    } catch (e) {
+      setError((e as Error).message)
+    }
+  }
+
   async function changeCount(delta: number) {
     const next = Math.min(30, Math.max(5, room.movie_count + delta))
     if (next !== room.movie_count) await setMovieCount(room.id, next).catch((e: Error) => setError(e.message))
@@ -98,7 +120,15 @@ export default function Lobby({ room, participants, me }: Props) {
         </Button>
       </section>
 
-      <ServicePicker selected={selected} onToggle={toggle} locked={locked} />
+      {me.is_host ? (
+        <RegionSelect value={room.region} onChange={changeRegion} />
+      ) : (
+        <p className="text-sm text-slate-400">
+          Streamingutbud för: <span className="text-slate-200">{regionName(room.region)}</span>
+        </p>
+      )}
+
+      <ServicePicker region={room.region} selected={selected} onToggle={toggle} locked={locked} />
 
       <GenrePicker room={room} isHost={me.is_host} onError={showError} />
 

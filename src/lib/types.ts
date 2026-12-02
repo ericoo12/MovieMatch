@@ -84,6 +84,7 @@ export type Profile = {
   plan: Plan
   premium_since: string | null
   saved_provider_ids: number[]
+  region: string | null
 }
 
 export type MovieList = 'favorite' | 'watchlist' | 'seen'

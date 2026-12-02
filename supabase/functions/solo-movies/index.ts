@@ -1,8 +1,9 @@
-// POST /functions/v1/solo-movies { providers?, genreIds?, excludeIds? }
+// POST /functions/v1/solo-movies { providers?, genreIds?, excludeIds?, region? }
 // Solo Swipe (Premium): filmer på dina egna tjänster som du inte redan har sparat eller sett.
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { corsHeaders, json } from '../_shared/cors.ts'
 import { findMovies } from '../_shared/pick.ts'
+import { parseRegion } from '../_shared/region.ts'
 
 const BATCH = 15
 
@@ -14,6 +15,7 @@ Deno.serve(async (req) => {
       providers?: number[]
       genreIds?: number[]
       excludeIds?: number[]
+      region?: string
     }
 
     const userClient = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_ANON_KEY')!, {
@@ -39,7 +41,7 @@ Deno.serve(async (req) => {
       genreIds: body.genreIds ?? [],
       excludeIds: exclude,
       wanted: BATCH,
-      region: 'SE',
+      region: parseRegion(body.region, parseRegion(profile.region)),
       pages: 8,
     })
     return json({ movies })
