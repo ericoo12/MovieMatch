@@ -5,6 +5,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { corsHeaders, json } from '../_shared/cors.ts'
 import { findMovies } from '../_shared/pick.ts'
+import { parseRegion } from '../_shared/region.ts'
 
 const PAGES = 6
 const MAX_PAGES = 15
@@ -50,7 +51,7 @@ Deno.serve(async (req) => {
     const shownIds = new Set<number>((shown ?? []).map((r) => r.tmdb_id as number))
     const round: number = newRound ? (room.round ?? 1) + 1 : (room.round ?? 1)
 
-    const region: string = room.region ?? 'SE'
+    const region = parseRegion(room.region)
 
     const found = await findMovies({
       providers: groupProviders,

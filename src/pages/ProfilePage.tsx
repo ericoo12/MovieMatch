@@ -2,9 +2,11 @@ import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import AccountBox from '../components/AccountBox'
 import MovieListItem from '../components/MovieListItem'
+import RegionSelect from '../components/RegionSelect'
 import ServicePicker from '../components/ServicePicker'
 import { Button, ErrorText } from '../components/ui'
-import { fetchSaved, removeSaved, saveMovie, saveMyProviders } from '../lib/api'
+import { fetchSaved, removeSaved, saveMovie, saveMyProviders, saveMyRegion } from '../lib/api'
+import { DEFAULT_REGION } from '../lib/regions'
 import { useProfile } from '../lib/profile'
 import type { MovieList, SavedMovie } from '../lib/types'
 
@@ -49,6 +51,17 @@ export default function ProfilePage() {
       await saveMyProviders([...services])
       await refresh()
       setMessage('Dina tjänster är sparade och fylls i automatiskt i nya rum.')
+    } catch (e) {
+      setError((e as Error).message)
+    }
+  }
+
+  async function changeRegion(region: string) {
+    setError(null)
+    try {
+      await saveMyRegion(region)
+      await refresh()
+      setMessage('Landet är sparat. Nya rum och Solo Swipe visar utbudet där.')
     } catch (e) {
       setError((e as Error).message)
     }
@@ -104,13 +117,20 @@ export default function ProfilePage() {
 
       <AccountBox />
 
+      <RegionSelect value={profile?.region ?? DEFAULT_REGION} onChange={changeRegion} />
+
       <ErrorText>{error}</ErrorText>
       {message && <p className="rounded-lg bg-emerald-500/15 p-3 text-sm text-emerald-200">{message}</p>}
 
       {isPremium ? (
         <>
           <section className="flex flex-col gap-3">
-            <ServicePicker selected={services} onToggle={toggleService} locked={false} />
+            <ServicePicker
+              region={profile?.region ?? DEFAULT_REGION}
+              selected={services}
+              onToggle={toggleService}
+              locked={false}
+            />
             <Button variant="muted" onClick={storeServices} disabled={services.size === 0}>
               Spara mina tjänster
             </Button>
